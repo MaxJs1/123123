@@ -1,5 +1,4 @@
 import CoreImage
-
 import Foundation
 
 let fm = FileManager.default
@@ -9,7 +8,6 @@ let ctx = CIContext()
 let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
 let randImg = CIFilter(name: "CIRandomGenerator")!.outputImage!
 
-// Scale CIRandomGenerator 20x for large smooth warp without averaging to flat gray
 let bigNoise = randImg
     .transformed(by: CGAffineTransform(scaleX: 20.0, y: 20.0))
     .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 6.0])
@@ -50,3 +48,22 @@ let disp = applyToRects { patch, r in
     let w = patch.clampedToExtent()
         .applyingFilter("CIDisplacementDistortion", parameters: [
             "inputDisplacementImage": bigNoise.cropped(to: r),
+            kCIInputScaleKey: 60.0
+        ])
+    return w.cropped(to: r).clampedToExtent()
+        .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 28.0])
+}
+try save(disp, "coreimage_disp_s60_r28.png")
+
+// 3) CIGlassDistortion (scaled CIRandomGenerator, scale = 60) + Blur 28
+let glass = applyToRects { patch, r in
+    let w = patch.clampedToExtent()
+        .applyingFilter("CIGlassDistortion", parameters: [
+            "inputTexture": bigNoise.cropped(to: r),
+            kCIInputCenterKey: CIVector(x: r.midX, y: r.midY),
+            kCIInputScaleKey: 60.0
+        ])
+    return w.cropped(to: r).clampedToExtent()
+        .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 28.0])
+}
+try save(glass, "coreimage_glass_s60_r28.png")
